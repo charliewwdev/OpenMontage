@@ -1,0 +1,1014 @@
+# OpenMontage Drama Studio — product / platform config (single source of truth).
+# Override secrets and runtime paths via env (.env / Coolify); edit lists here.
+# See .cursor/rules/studio-no-hardcode.mdc
+
+product:
+  name: OpenMontage Drama Studio
+  brand: OpenMontage
+  tagline: 自带密钥 · 一站式短剧工坊
+  publicUrlEnv: STUDIO_PUBLIC_URL
+  links:
+    github: https://github.com/charliewwdev/OpenMontage
+    x: https://x.com/charlieonai
+
+auth:
+  # Browse-first: left nav + public GETs need no login.
+  # Auth is required only for model/generation calls and other mutations.
+  required: true
+  gateApp: false
+  defaultNav: workshop
+  client: WEB
+  methods:
+    - password
+    - google
+  # Soft launch: Demo is opt-in only (no auto-enter).
+  # Override Google web client via STUDIO_GOOGLE_CLIENT_ID if needed.
+  google:
+    enabled: true
+    # Google Cloud OAuth client "OpenMontage Studio" (dtok-438fb) — GIS one-tap / button
+    clientId: 165025931859-umal625a9njtveircsijfcr6d1v5s2dk.apps.googleusercontent.com
+  # Optional Demo (shared seed data). Disabled auto-enter for product launch.
+  demo:
+    enabled: true
+    userId: demo
+    username: demo
+    password: demo
+    displayName: Demo 体验账号
+    ttlDays: 7
+    seedProjectId: welcome-ep01
+    autoEnter: false
+    prefill: false
+
+i18n:
+  # Fallback when browser language is neither zh nor en.
+  # UI auto-detects navigator.language first; manual toggle still persists.
+  defaultLocale: zh
+  locales:
+    - zh
+    - en
+
+pinterest:
+  # Live pidget users (public pins). Seed catalog fills the wall when TLS is blocked.
+  users:
+    - pinterest
+    - netflix
+    - voguemagazine
+    - disney
+    - hbomax
+    - interviewmag
+    - filmgrab
+    - criterion
+    - letterboxd
+    - shortoftheweek
+    - cinematography
+    - artofthetitle
+  boards:
+    - user: filmgrab
+      board: movies
+      label: Film Grab
+    - user: pinterest
+      board: photography
+      label: Photography
+  categories:
+    - id: all
+      label: 全部
+    - id: character
+      label: 角色
+    - id: scene
+      label: 场景
+    - id: prop
+      label: 道具
+    - id: style
+      label: 风格
+    - id: storyboard
+      label: 分镜
+  # Dense offline wall: studio/config/pinterest_seed.json (real i.pinimg.com URLs)
+
+defaults:
+  genre: 都市情感
+  ratio: "9:16"
+  episodeCount: 3
+  deepseekBaseUrl: https://api.deepseek.com
+  deepseekModel: deepseek-chat
+  seedreamModel: doubao-seedream-5-0-pro-260628
+  seedanceModel: doubao-seedance-2-0-fast-260128
+  visualStyle: 当代都市夜戏，电影感冷暖对比
+  seedanceApiUrl: https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks
+  # Prompt-fit QA loop (entity stills + segment video frames)
+  qaMinScore: 0.7
+  entityQaMaxAttempts: 5
+  videoQaMaxAttempts: 5
+  # Bounded media thread pool (entity stills + video + QA) when Redis is unset.
+  # With REDIS_URL, jobs go to Redis and media_worker processes them.
+  # Override with env STUDIO_MEDIA_WORKERS / STUDIO_VIDEO_PARALLEL. Keep ≤4.
+  mediaJobWorkers: 3
+  # API stills (NVIDIA / Seedream) run beside video. ComfyUI stills stay on the GPU slots.
+  # Override with STUDIO_IMAGE_WORKERS. 0 disables. Cap 4.
+  imageJobWorkers: 2
+  # Multi-process uvicorn (entrypoint UVICORN_WORKERS). Store uses fcntl locks.
+  uvicornWorkers: 2
+  maxCharacters: 24
+  maxScenes: 24
+  maxProps: 24
+
+genres:
+  - 都市情感
+  - 豪门霸总
+  - 婚姻家庭
+  - 赘婿逆袭
+  - 重生复仇
+  - 穿越逆袭
+  - 战神归来
+  - 神医高手
+  - 商战职场
+  - 古装权谋
+  - 悬疑犯罪
+  - 奇幻冒险
+
+ratios:
+  - value: "9:16"
+    label: 竖屏
+    description: 短剧与移动端
+  - value: "16:9"
+    label: 横屏
+    description: 电影与桌面端
+  - value: "1:1"
+    label: 方屏
+    description: 社媒
+
+# Library cover presets (first video frame / upload crop targets)
+coverFormats:
+  - id: portrait_9_16
+    label: 竖版封面
+    ratio: "9:16"
+    description: 短剧 / 抖音
+  - id: landscape_16_9
+    label: 横版封面
+    ratio: "16:9"
+    description: 横屏预览
+  - id: square_1_1
+    label: 方版封面
+    ratio: "1:1"
+    description: 社媒方图
+  - id: social_4_5
+    label: 社媒封面
+    ratio: "4:5"
+    description: 信息流
+
+sixSteps:
+  - id: script
+    label: 剧本
+    note: 故事与分集
+  - id: character
+    label: 角色
+    note: 人物与造型
+  - id: scene
+    label: 场景
+    note: 空间与光线
+  - id: prop
+    label: 道具
+    note: 关键物件
+  - id: workspace
+    label: 工作台
+    note: 片段内聚制作
+  # legacy aliases kept for older clients / deep-links
+  - id: storyboard
+    label: 分镜
+    note: 镜头与视频
+  - id: audio
+    label: 配音
+    note: 旁白与对白
+  - id: edit
+    label: 剪辑
+    note: 排序与成片
+
+pipelineLabels:
+  - 剧本创作
+  - 剧本定稿
+  - 智能分析
+  - 素材生成
+  - 分镜编排
+  - 视频成片
+
+creationSteps:
+  - 专业剧本
+  - 角色造型
+  - 空镜场景
+  - 关键道具
+  - 分镜视频
+  - 剪辑成片
+
+styleCategories:
+  - value: all
+    label: 全部
+  - value: live-action
+    label: 真人
+  - value: 2d
+    label: 2D
+  - value: 3d
+    label: 3D
+
+entryCards:
+  - id: drama
+    title: 爽剧
+    badge: "+"
+    desc: 专业爽剧模型 · 竖屏 9:16
+    tone: from-[#ef4444] via-[#f97316] to-[#fb7185]
+    available: true
+    preset:
+      genre: 赘婿逆袭
+      ratio: "9:16"
+  - id: portrait-match
+    title: 写真对标
+    badge: "H3"
+    desc: 抖音氛围写真 · 首尾帧身份锁 · 竖屏 9:16
+    tone: from-[#0ea5e9] via-[#6366f1] to-[#a855f7]
+    available: true
+    preset:
+      genre: 氛围写真
+      ratio: "9:16"
+    workflow: portrait-match
+  - id: short
+    title: 短剧
+    badge: "+"
+    desc: 小说改编 / 横屏 16:9
+    tone: from-[#3b82f6] via-[#6366f1] to-[#8b5cf6]
+    available: true
+    preset:
+      genre: 都市情感
+      ratio: "16:9"
+  - id: formal
+    title: 正剧
+    badge: "+"
+    desc: 现实题材 · 横屏 16:9
+    tone: from-[#475569] to-[#334155]
+    available: true
+    preset:
+      genre: 都市情感
+      ratio: "16:9"
+  - id: upload
+    title: 上传剧本
+    badge: "+"
+    desc: TXT / MD / DOCX 转制作
+    tone: from-[#eab308] via-[#f59e0b] to-[#f97316]
+    available: true
+    mode: upload
+
+nav:
+  - id: tv
+    label: 作品频道
+    icon: Tv
+  - id: assets
+    label: 个人资产
+    icon: Images
+  - id: refs
+    label: 参考库
+    icon: Library
+  - id: skills
+    label: Skill 专家
+    icon: BookOpen
+  - id: tools
+    label: 创作中心
+    icon: Wand2
+  - id: agent
+    label: 创作 Agent
+    icon: Sparkles
+  - id: workshop
+    label: 影视工坊
+    icon: Film
+  - id: canvas
+    label: 无限画布
+    icon: Workflow
+  - id: inspire
+    label: 爆款内容广场
+    icon: Flame
+  - id: cup
+    label: 创作挑战
+    icon: Trophy
+  - id: nav
+    label: 资源导航
+    icon: Globe
+  - id: keys
+    label: 模型配置
+    icon: KeyRound
+  - id: usage
+    label: 用量统计
+    icon: Activity
+  - id: jobs
+    label: 任务队列
+    icon: ListTodo
+  - id: help
+    label: 帮助中心
+    icon: HelpCircle
+  - id: credits
+    label: 积分充值
+    icon: CreditCard
+  - id: refer
+    label: 推荐计划
+    icon: Gift
+  - id: users
+    label: 用户列表
+    icon: Users
+
+tools:
+  - id: script
+    title: 剧本工作台
+    desc: AI 剧本创作、续写、重写与定稿
+    icon: ScrollText
+    group: text
+    nav: workshop
+    step: script
+  - id: brief
+    title: 需求优化
+    desc: 把一句话想法扩写成完整 brief
+    icon: Sparkles
+    group: text
+    nav: agent
+  - id: character
+    title: 角色造型
+    desc: 概念设计与角色原画出图
+    icon: Users
+    group: visual
+    nav: workshop
+    step: character
+  - id: scene
+    title: 空镜场景
+    desc: 场景绘制、空间与光线设定
+    icon: ImageIcon
+    group: visual
+    nav: workshop
+    step: scene
+  - id: prop
+    title: 道具设计
+    desc: 关键道具与材质细节生成
+    icon: ImageIcon
+    group: visual
+    nav: workshop
+    step: prop
+  - id: storyboard
+    title: 分镜导演台
+    desc: 视觉分镜拆解与镜头脚本
+    icon: Clapperboard
+    group: video
+    nav: workshop
+    step: storyboard
+  - id: seedance
+    title: AI 视频生成
+    desc: Seedance 动态分镜与影像合成
+    icon: Film
+    group: video
+    nav: workshop
+    step: storyboard
+  - id: edit
+    title: 剪辑成片
+    desc: 时间线编排与 FFmpeg 导出
+    icon: Scissors
+    group: video
+    nav: workshop
+    step: edit
+  - id: audio-guide
+    title: 配音工作台
+    desc: 按集生成旁白与对白配音
+    icon: Mic2
+    group: audio
+    nav: workshop
+    step: audio
+  - id: agent
+    title: 创作 Agent
+    desc: 一句话或剧本一键成片
+    icon: Sparkles
+    group: workflow
+    nav: agent
+  - id: canvas
+    title: 无限画布
+    desc: 项目流程节点可视化
+    icon: Wand2
+    group: workflow
+    nav: canvas
+  - id: inspire
+    title: 爆款内容广场
+    desc: TikTok / 抖音 / 小红书等社媒爆款视频打造工作流
+    icon: Flame
+    group: workflow
+    nav: inspire
+  - id: assets
+    title: 个人资产
+    desc: 素材库与提示词管理
+    icon: Images
+    group: workflow
+    nav: assets
+  - id: refs
+    title: 参考库
+    desc: 姿势 / 服装 / 人像官方参考，一键写入提示词或定妆
+    icon: Library
+    group: workflow
+    nav: refs
+  - id: keys
+    title: 模型配置
+    desc: 文本与媒体供应商 API Key
+    icon: KeyRound
+    group: workflow
+    nav: keys
+  - id: usage
+    title: 用量统计
+    desc: 请求、Token 与费用趋势
+    icon: Activity
+    group: workflow
+    nav: usage
+  - id: jobs
+    title: 任务队列
+    desc: 媒体后台队列与一键全流程进度
+    icon: ListTodo
+    group: workflow
+    nav: jobs
+
+# Platform playbooks for 爆款内容广场 (consumed by InspirePage; do not hardcode in JSX).
+inspirePlatforms:
+  - id: douyin
+    label: 抖音
+    blurb: 竖屏 9–15s · 氛围/钩子两类主场
+    prompt: 做一条抖音原生竖屏短视频（9:16，约 10–15 秒）：要么走「AI 氛围感写真卡点」（首帧美人脸停滑、暖夜景 bokeh、卡点切镜、诗意标题+话题标签），要么走「短剧钩子」（前 3 秒强冲突、一次身份反转、结尾悬念）。对白/字幕短促清晰，不要水印。
+  - id: tiktok
+    label: TikTok
+    blurb: Trend pacing · Part 2 CTA
+    prompt: "Create a TikTok-native vertical short (9:16, 15–20s): cold open hook in 1s, trend-aware pacing, one clear plot twist, end card for Part 2. No watermark, punchy captions."
+  - id: xhs
+    label: 小红书
+    blurb: 种草结构 · 可截图标题
+    prompt: 打造小红书种草向竖屏短片：开场痛点共鸣 → 3 个可执行方法/前后对比 → 温柔人设收尾 CTA。画面干净、标题句可截图，适合图文封面二创。
+  - id: reels
+    label: Reels
+    blurb: 7–15s lifestyle jump cuts
+    prompt: "Instagram Reels workflow: 7–15s lifestyle cut, first frame must stop the scroll, jump cuts every 0.8–1.2s, trending audio space, soft product integration without hard sell."
+  - id: shorts
+    label: Shorts
+    blurb: 问答完播 · 高信息密度
+    prompt: YouTube Shorts 爆款结构：疑问句标题钩子 → 30 秒内完整回答一个问题 → 结尾 CTA 订阅/评论。信息密度高，画面以特写与字幕驱动。
+  - id: bilibili
+    label: B站
+    blurb: 三分钟讲透 · 知识切片
+    prompt: B 站「三分钟讲透」口播短片：开头质疑常识，中段拆 3 个证据点，结尾金句总结。适合知识区与二创切片。
+
+# Real short-video viral scenarios (beat structure), not still-mood boards.
+# Grounded in observed Douyin/TikTok/小红书 feed patterns; not live chart scrapes.
+viralScenarios:
+  - id: douyin-ai-portrait-beat
+    platform: 抖音
+    title: AI 氛围感写真卡点
+    duration: 9–12 秒
+    genre: 氛围写真
+    hook: 首帧美人脸 + 夜景暖光 bokeh，0.5 秒内停滑
+    workflow: portrait-match
+    templateId: ref1
+    whyItWorks:
+      - 几乎无剧情，全靠脸、光影、卡点音乐完成完播
+      - 诗意标题 + #写真摄影 #卡点音乐 走话题分发
+      - 评论区围绕「是不是 AI」讨论，二次加热
+    beats:
+      - t: 0–1s
+        action: 特写回眸/微笑入画，暖色路灯虚化背景
+      - t: 1–6s
+        action: 2–3 个姿态切换，切点对齐鼓点（持杯、侧身、风吹裙摆）
+      - t: 6–11s
+        action: 拉远半身城市夜景，标题句落版，循环感收尾
+    styleNotes: 9:16；电影感浅景深；AI 生成人物需自然肤质；平台会标「疑似 AI」；留卡点音乐位
+    prompt: 做一条约 11 秒抖音竖屏 AI 氛围感女像短片（9:16）：雨夜/城市河边暖光 bokeh，偶像感造型（麻花辫、针织开衫、格子裙、手持咖啡），前 1 秒特写回眸停滑，中段 2–3 个卡点切镜对齐鼓点，结尾半身拉远。标题气质像「雨夜回眸，晚风遇你」，带 #写真摄影 #氛围感 #卡点音乐。无对白，音乐驱动，不要水印。
+    referenceNote: 结构对标抖音搜索流常见「AI 写真卡点」赛道（约 10s 完播循环），非实时榜单抓取。走「写真对标」工作流：MiniMax H3 首尾帧身份锁。
+  - id: douyin-drama-hook
+    platform: 抖音
+    title: 竖屏短剧 15s 钩子
+    duration: 15–30 秒
+    genre: 短剧
+    hook: 前 3 秒强冲突（骂/打脸/身份羞辱）
+    whyItWorks:
+      - 冲突开场立刻抬完播意向
+      - 一次身份反转让中段有记忆点
+      - 结尾悬念驱动「下一条/全集」
+    beats:
+      - t: 0–3s
+        action: 冷开场冲突特写 + 一句狠对白字幕
+      - t: 3–12s
+        action: 身份线索埋点，对手得意
+      - t: 12–20s
+        action: 反转亮牌，情绪翻转
+      - t: 20–30s
+        action: 悬念卡点 +「下集更刺激」文案
+    styleNotes: 对白短促；底部大字幕；都市夜戏冷暖对比
+    prompt: 做一条 15–30 秒竖屏抖音短剧钩子：前 3 秒强冲突开场，中间一次身份反转，结尾留悬念引导下一条。题材偏都市爽感，对白短促，字幕清晰，9:16。
+    referenceNote: 抖音/红果短剧切片通用结构。
+  - id: tiktok-cold-open
+    platform: TikTok
+    title: Cold-open trend short
+    duration: 15–20s
+    genre: Narrative short
+    hook: Hook in first 1 second — face or action mid-conflict
+    whyItWorks:
+      - Cold open beats slow intros on For You
+      - One twist + Part 2 CTA maximizes follows
+    beats:
+      - t: 0–1s
+        action: Mid-action cold open, no logo bumper
+      - t: 1–10s
+        action: Escalate with jump cuts every ~1s
+      - t: 10–18s
+        action: Twist reveal
+      - t: 18–20s
+        action: "Part 2 end card"
+    styleNotes: 9:16, punchy captions, leave room for trending audio
+    prompt: "Create a TikTok-native vertical short (9:16, 15–20s): cold open hook in 1s, trend-aware pacing, one clear plot twist, end card for Part 2. No watermark, punchy captions."
+    referenceNote: Typical English-side FYP narrative short pattern.
+  - id: xhs-seed-howto
+    platform: 小红书
+    title: 三步种草前后对比
+    duration: 20–35 秒
+    genre: 种草
+    hook: 开场痛点一句 + 可截图大标题
+    whyItWorks:
+      - 痛点共鸣停滑
+      - 三步法便于收藏与二创封面
+    beats:
+      - t: 0–3s
+        action: 痛点画面 + 大标题
+      - t: 3–22s
+        action: 方法 1/2/3 或 Before→After
+      - t: 22–30s
+        action: 人设收尾 + 关注/收藏 CTA
+    styleNotes: 画面干净；标题可截图；竖屏
+    prompt: 打造小红书种草向竖屏短片：开场痛点共鸣 → 3 个可执行方法/前后对比 → 温柔人设收尾 CTA。画面干净、标题句可截图，适合图文封面二创。
+    referenceNote: 小红书笔记视频常见种草骨架。
+  - id: reels-lifestyle
+    platform: Reels
+    title: Lifestyle jump-cut loop
+    duration: 7–15s
+    genre: Lifestyle
+    hook: First frame must stop the scroll
+    whyItWorks:
+      - Ultra-short loops favor rewatch
+      - Soft product placement feels native
+    beats:
+      - t: 0–1s
+        action: Hero first frame
+      - t: 1–12s
+        action: Jump cuts every 0.8–1.2s
+      - t: 12–15s
+        action: Soft product beat + loop-friendly end
+    styleNotes: Trending audio space; no hard sell
+    prompt: "Instagram Reels workflow: 7–15s lifestyle cut, first frame must stop the scroll, jump cuts every 0.8–1.2s, trending audio space, soft product integration without hard sell."
+    referenceNote: Reels lifestyle / UGC aesthetic loop.
+  - id: shorts-qa
+    platform: Shorts
+    title: 一问一答完播
+    duration: 30–45 秒
+    genre: 知识
+    hook: 疑问句标题钩子
+    whyItWorks:
+      - 承诺在 30 秒内答完，推高完播
+      - 特写+字幕信息密度高
+    beats:
+      - t: 0–3s
+        action: 疑问句标题 + 说话人特写
+      - t: 3–25s
+        action: 分点回答，每点一切镜
+      - t: 25–35s
+        action: 金句总结 + 订阅/评论 CTA
+    styleNotes: 高信息密度；字幕驱动
+    prompt: YouTube Shorts 爆款结构：疑问句标题钩子 → 30 秒内完整回答一个问题 → 结尾 CTA 订阅/评论。信息密度高，画面以特写与字幕驱动。
+    referenceNote: Shorts Q&A / explainer pattern.
+  - id: bilibili-explain
+    platform: B站
+    title: 三分钟讲透切片
+    duration: 60–180 秒
+    genre: 知识口播
+    hook: 开头质疑一条常识
+    whyItWorks:
+      - 质疑开场提高停留
+      - 三点证据方便二创切片
+    beats:
+      - t: 开场
+        action: 质疑常识 / 抛冲突观点
+      - t: 中段
+        action: 拆 3 个证据点
+      - t: 结尾
+        action: 金句总结 + 三连引导
+    styleNotes: 竖/横皆可；口播清晰
+    prompt: B 站「三分钟讲透」口播短片：开头质疑常识，中段拆 3 个证据点，结尾金句总结。适合知识区与二创切片。
+    referenceNote: B 站知识区口播切片习惯结构。
+
+inspirePrompts:
+  - tag: 抖音·AI写真
+    text: 做一条约 11 秒抖音竖屏 AI 氛围感女像短片（9:16）：城市夜景暖光 bokeh，偶像感造型，前 1 秒特写回眸停滑，中段 2–3 个卡点切镜对齐鼓点，结尾半身拉远。诗意标题 + #写真摄影 #氛围感 #卡点音乐。无对白，音乐驱动，不要水印。
+  - tag: 抖音·短剧
+    text: 做一条 15–30 秒竖屏抖音短剧钩子：前 3 秒强冲突开场，中间一次身份反转，结尾留悬念引导下一条。题材偏都市爽感，对白短促，字幕清晰，9:16。
+  - tag: TikTok
+    text: "Create a TikTok-native vertical short (9:16, 15–20s): cold open hook in 1s, trend-aware pacing, one clear plot twist, end card for Part 2. No watermark, punchy English/Chinese bilingual captions optional."
+  - tag: 小红书
+    text: 打造小红书种草向竖屏短片：开场痛点共鸣 → 3 个可执行方法/前后对比 → 温柔人设收尾 CTA。画面干净、标题句可截图，适合图文封面二创。
+  - tag: Reels
+    text: "Instagram Reels workflow: 7–15s lifestyle cut, first frame must stop the scroll, jump cuts every 0.8–1.2s, trending audio space, soft product integration without hard sell."
+  - tag: Shorts
+    text: YouTube Shorts 爆款结构：疑问句标题钩子 → 30 秒内完整回答一个问题 → 结尾 CTA 订阅/评论。信息密度高，画面以特写与字幕驱动。
+  - tag: B站
+    text: B 站竖屏/横屏皆可的「三分钟讲透」口播短片：开头质疑常识，中段拆 3 个证据点，结尾金句总结。适合知识区与二创切片。
+  - tag: 剧情切片
+    text: 从长剧/短剧中切一条高完播切片：选冲突最强的 20–40 秒，补上下文字幕条，片头 1 秒钩子文案，片尾引导完整集。
+  - tag: 带货转化
+    text: 电商转化短视频工作流：痛点演示 → 产品解决过程特写 → 三连利益点字幕 → 限时催单 CTA。节奏快、证据感强、避免空镜。
+
+challenges:
+  - id: hook-15
+    title: 15 秒钩子挑战
+    prize: 创作积分 +50
+    brief: 用一集剧本写出前 15 秒必须抓住观众的冲突钩子，并生成至少 3 个分镜镜头。
+  - id: character-loop
+    title: 角色一致性挑战
+    prize: 创作积分 +80
+    brief: 同一角色出 4 张不同情绪造型，保持脸型与服装主色一致。
+  - id: vertical-ep
+    title: 竖屏单集挑战
+    prize: 创作积分 +120
+    brief: 完成 9:16 单集：剧本 → 角色 → 场景 → 分镜 → 剪辑导出。
+
+resources:
+  - title: OpenMontage AGENT_GUIDE
+    desc: 仓库总路由与制作规范
+    href: help
+    icon: FileText
+    external: false
+    group: docs
+  - title: 分步工坊说明
+    desc: 剧本 → 角色 → 场景 → 道具 → 工作台 → 分镜 → 配音 → 剪辑
+    href: help
+    icon: Film
+    external: false
+    group: docs
+  - title: Skill 专家
+    desc: 浏览内置导演与优化 Skill
+    href: skills
+    icon: BookOpen
+    external: false
+    group: docs
+  - title: 个人资产
+    desc: 素材库与提示词管理
+    href: assets
+    icon: Images
+    external: false
+    group: studio
+  - title: 爆款内容广场
+    desc: 真实短视频场景节拍 + 平台套路 + 画面气质墙
+    href: inspire
+    icon: Flame
+    external: false
+    group: studio
+  - title: 文本大模型
+    desc: OpenAI / Claude / Gemini / 通义等控制台
+    href: https://platform.openai.com/api-keys
+    icon: ExternalLink
+    external: true
+    group: providers
+  - title: DeepSeek API
+    desc: 剧本模型文档
+    href: https://platform.deepseek.com/api-docs/
+    icon: ExternalLink
+    external: true
+    group: providers
+  - title: 火山方舟
+    desc: Seedream / Seedance 控制台
+    href: https://console.volcengine.com/ark
+    icon: ExternalLink
+    external: true
+    group: providers
+  - title: FFmpeg 指南
+    desc: 剪辑与导出依赖
+    href: https://ffmpeg.org/documentation.html
+    icon: Mic2
+    external: true
+    group: providers
+
+helpSections:
+  - title: 快速开始
+    body: 1. 登录账号。2. 打开「模型配置」，填入文本大模型与火山 ARK Key（BYOK，密钥仅你可见）。3. 用创作 Agent「一键全流程成片」，或新建项目后逐步走分步工坊。
+  - title: 分步工坊
+    body: 剧本（文本大模型）→ 角色/场景/道具（Seedream）→ 工作台（片段）→ 分镜（Seedance）→ 配音 → 剪辑（FFmpeg）。也可用「一键全流程」后台自动跑通；每一步仍可单独重跑或换版本。
+  - title: 模型配置与能力
+    body: 支持智川云 Token（tokens.gpuhome.cc）、算桥/算家云（api.suanjiayun.com）、DeepSeek、OpenAI、Claude、Gemini、通义、Kimi、豆包、智谱、Grok、MiniMax、OpenRouter、Cursor Auto 等。出图/出片可用火山方舟，或在智川云租 GPU 后填写 ComfyUI 地址。密钥按账号隔离保存，热加载无需重启。
+  - title: 资产与画布
+    body: 资产库汇总角色/场景/道具图片与个人上传；提示词库可新建复用；无限画布展示当前项目节点进度；作品频道回看成片导出。
+  - title: 爆款内容广场
+    body: 顶部「真实短视频场景」展示抖音/TikTok/小红书等平台爆款的节拍结构（如 AI 氛围感写真卡点、短剧钩子），可一键带入创作；平台套路与工作流提示词可复制；下方画面墙仅作气质参考（多为静帧），不是热榜成片抓取。
+
+splitStages:
+  - startsAt: 0
+    title: 正在核对剧本与创作素材
+    detail: 识别本集角色、空镜场景、道具与视觉风格。
+  - startsAt: 25
+    title: 正在拆分剧情节拍与时长
+    detail: 按场景、对白、动作和情绪转折规划连续视频片段。
+  - startsAt: 70
+    title: 正在规划镜头衔接与素材引用
+    detail: 匹配每个镜头出场的角色形象、场景和道具参考图。
+  - startsAt: 130
+    title: 正在编写 Seedance 视频提示词
+    detail: 组织景别、运镜、动作、对白、声音和画面风格。
+  - startsAt: 220
+    title: 正在检查完整性并组装结果
+    detail: 核对剧情覆盖、片段时长、素材引用和输出结构。
+
+seedreamModels:
+  - id: doubao-seedream-5-0-pro-260628
+    name: Seedream 5.0 Pro
+  - id: doubao-seedream-4-5-251128
+    name: Seedream 4.5
+  - id: doubao-seedream-4-0-250828
+    name: Seedream 4.0
+  - id: doubao-seedream-3-0-t2i-250415
+    name: Seedream 3.0
+
+seedanceModels:
+  - id: doubao-seedance-2-0-260128
+    name: Seedance 2.0 Pro
+    resolutions: [480p, 720p, 1080p, 4k]
+    minDuration: 4
+    maxDuration: 15
+  - id: doubao-seedance-2-0-fast-260128
+    name: Seedance 2.0 Fast
+    resolutions: [480p, 720p]
+    minDuration: 4
+    maxDuration: 15
+  - id: doubao-seedance-2-0-mini-260615
+    name: Seedance 2.0 Mini
+    resolutions: [480p, 720p]
+    minDuration: 4
+    maxDuration: 15
+
+canvasSteps:
+  - id: script
+    label: 剧本
+    x: 80
+    y: 120
+  - id: character
+    label: 角色
+    x: 280
+    y: 40
+  - id: scene
+    label: 场景
+    x: 280
+    y: 200
+  - id: prop
+    label: 道具
+    x: 280
+    y: 360
+  - id: storyboard
+    label: 分镜
+    x: 520
+    y: 120
+  - id: audio
+    label: 配音
+    x: 520
+    y: 280
+  - id: edit
+    label: 剪辑
+    x: 760
+    y: 200
+
+skillSources:
+  - id: all
+    label: 全部来源
+  - id: official
+    label: 官方精选
+  - id: community
+    label: 用户分享
+
+skillCategories:
+  - id: all
+    label: 全部分类
+  - id: text
+    label: 文本写作
+  - id: image
+    label: 图片设计
+  - id: video
+    label: 视频创作
+  - id: audio
+    label: 音频音乐
+  - id: film
+    label: 影视制作
+  - id: business
+    label: 商业营销
+  - id: productivity
+    label: 效率工具
+  - id: other
+    label: 其他
+
+skillTags:
+  - 全部标签
+  - 短剧漫剧
+  - 剧本创作
+  - 分镜设计
+  - 角色设计
+  - 场景设计
+  - 提示词
+  - 镜头语言
+  - 表演指导
+  - 图片生成
+  - 视频生成
+  - 配音旁白
+  - 歌曲音乐
+  - 视频拆解
+  - 优化改写
+  - 广告营销
+  - 电商视觉
+  - 社媒运营
+  - Seedance
+  - 创作工作流
+
+# Catalog metadata merged onto local SKILL.md; extras appear as official cards.
+# workshop.route: workshop | portrait | agent
+# workshop.step: script | character | scene | workspace (when route=workshop)
+# workshop.aliasOf: catalog-only skills that open the runtime skill's workshop step
+skillCatalog:
+  - id: drama-script
+    title: 分集剧本生成
+    summary: 根据题材与画幅生成可拍摄短剧分集剧本，并同步角色 / 场景 / 道具档案。
+    source: official
+    category: film
+    tags: [短剧漫剧, 剧本创作]
+    accent: "#7c6cff"
+    workshop:
+      route: workshop
+      step: script
+  - id: drama-entity-still
+    title: 资产定妆图
+    summary: 角色/场景/道具定妆出图，变体锁脸 + 质检失败经验回流，与工作台补图同一链路。
+    source: official
+    category: image
+    tags: [短剧漫剧, 图片生成, 角色设计, 质检]
+    accent: "#f472b6"
+    workshop:
+      route: workshop
+      step: character
+  - id: drama-shot-prompt
+    title: 影视分镜提示词
+    summary: 把定稿单集拆成 Seedance 可用镜头提示词，保留对白与素材引用。
+    source: official
+    category: film
+    tags: [短剧漫剧, 分镜设计, 镜头语言, Seedance]
+    accent: "#a78bfa"
+    workshop:
+      route: workshop
+      step: workspace
+  - id: script-brief
+    title: 爽剧创作需求优化
+    summary: 把一句话想法整理成可执行 brief，直接回填后续剧本生成。
+    source: official
+    category: text
+    tags: [优化改写, 剧本创作, 短剧漫剧]
+    accent: "#60a5fa"
+    workshop:
+      route: workshop
+      step: script
+  - id: portrait-idlock
+    title: 写真对标 · 首尾帧身份锁
+    summary: 抖音氛围写真 · MiniMax H3 首尾帧 idlock · 与短剧相同进入影视工坊工作台出片。
+    source: official
+    category: video
+    tags: [视频生成, 写真对标, 身份锁, 短剧漫剧]
+    accent: "#f472b6"
+    workshop:
+      route: portrait
+      step: workspace
+  - id: character-look
+    title: 角色造型设计
+    summary: 为短剧主角生成稳定造型描述与出图指引，保持多场戏一致。绑定工坊「资产定妆」链路。
+    source: official
+    category: image
+    tags: [角色设计, 图片生成, 短剧漫剧]
+    accent: "#f472b6"
+    prompt: 请按角色造型 Skill：为短剧主角设计稳定造型（发型服装妆面）、三视图要点与 Seedream 出图提示词。
+    workshop:
+      route: workshop
+      step: character
+      aliasOf: drama-entity-still
+  - id: scene-look
+    title: 场景空间设计
+    summary: 空镜与实景空间设定，输出光线、色调与可复用场景板。绑定工坊「空镜场景」定妆链路。
+    source: official
+    category: image
+    tags: [场景设计, 图片生成]
+    accent: "#34d399"
+    prompt: 请按场景设计 Skill：为一组短剧空镜设计空间、光线与色调，并给出可复用场景板提示词。
+    workshop:
+      route: workshop
+      step: scene
+      aliasOf: drama-entity-still
+  - id: director-workflow
+    title: 导演工作流
+    summary: 用导演思维串联剧本→素材→分镜→成片，控制品质与节奏。（对话创作）
+    source: official
+    category: productivity
+    tags: [创作工作流, 短剧漫剧, 对话创作]
+    accent: "#fbbf24"
+    prompt: 请按导演工作流 Skill：帮我规划从剧本到成片的六步计划，并指出每步验收标准。
+    workshop:
+      route: agent
+  - id: voice-guide
+    title: 角色配音旁白
+    summary: 为角色选择音色气质，生成旁白与对白配音说明。（对话创作）
+    source: official
+    category: audio
+    tags: [配音旁白, 短剧漫剧, 对话创作]
+    accent: "#fb923c"
+    prompt: 请按配音旁白 Skill：为主要角色设定音色气质，并写一段开场旁白。
+    workshop:
+      route: agent
+  - id: seedance-clip
+    title: Seedance 镜头成片
+    summary: 针对单镜图生视频，控制时长、运镜与对白节奏。打开片段工作台出片。
+    source: official
+    category: video
+    tags: [视频生成, Seedance, 镜头语言]
+    accent: "#22d3ee"
+    prompt: 请按 Seedance 镜头 Skill：把这一场戏拆成 4–15 秒可生成片段，写清景别运镜与对白。
+    workshop:
+      route: workshop
+      step: workspace
+
+toolHub:
+  categories:
+    - id: text
+      title: 文本创作
+      desc: AI剧本创作、短剧脚本、影视分镜、叙事构思
+      accent: "from-[#1d4ed8] to-[#60a5fa]"
+      nav: workshop
+      step: script
+    - id: visual
+      title: 视觉创作
+      desc: 概念设计、角色原画、场景绘制、视觉分镜
+      accent: "from-[#9d174d] to-[#f472b6]"
+      nav: workshop
+      step: character
+    - id: audio
+      title: 音频创作
+      desc: 配音合成、音效设计、背景音乐、角色语音
+      accent: "from-[#c2410c] to-[#fb923c]"
+      nav: workshop
+      step: audio
+    - id: video
+      title: 视频创作
+      desc: AI视频生成、动态分镜、影像合成、特效制作
+      accent: "from-[#047857] to-[#34d399]"
+      nav: workshop
+      step: storyboard
+    - id: workshop
+      title: 影视工坊
+      desc: 面向短剧、MV、广告等成片目标的专业场景化工作流
+      accent: "from-[#4c1d95] to-[#8b5cf6]"
+      nav: workshop
+    - id: canvas
+      title: 画布创作
+      desc: 可视化工作流编排，连接多个AI节点，创造无限可能
+      accent: "from-[#a16207] to-[#fbbf24]"
+      nav: canvas
+  workflow:
+    title: AI短剧创作完整流程
+    description: 用导演思维驾驭AI创作：平台提供AI创作能力，你是导演——生成素材、把控品质、剪辑成片
+    steps:
+      - title: 定剧本
+        desc: AI生成分镜剧本，包含场景描述、角色对话、动作指示
+        step: script
+      - title: 选演员
+        desc: AI生成虚拟角色形象和场景概念图
+        step: character
+      - title: 拍画面
+        desc: AI图生视频，让静态角色和场景动起来
+        step: storyboard
+      - title: 做配音
+        desc: AI生成旁白与对白配音，剪辑时可混入音轨
+        step: audio
+      - title: 剪成片
+        desc: 把素材剪辑成完整短剧并导出
+        step: edit
+
+pages:
+  inspire:
+    eyebrow: Viral Content
+    title: 爆款内容广场
+    description: 先看各大平台真实短视频爆款长什么样（节拍结构），再选平台套路一键带入创作；下方画面墙只作气质参考，不是成片模板。
+  challenge:
+    eyebrow: Challenge
+    title: 创作挑战
+    description: 限时主题任务，帮你练熟分步工坊节奏。完成进度会计入项目备注。
+  tools:
+    eyebrow: Creation center
+    title: AI创作中心
+    description: 直接描述创意，或选择专业分类开始创作
+  skills:
+    eyebrow: Skills
+    title: Skill 专家 × 影视工坊
+    description: 官方 Skill 已绑定工坊步骤——一点即进入剧本 / 定妆 / 分镜 / 写真对标；对话类 Skill 仍走创作 Agent。
+  resources:
+    eyebrow: Resources
+    title: 资源中心
+    description: 文档、模型控制台与制作参考入口。
+  help:
+    eyebrow: Help
+    title: 帮助中心
+    description: 影视工坊使用说明与常见问题。

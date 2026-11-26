@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>OpenMontage → X</title>
+    <style>
+      body {
+        font: 13px/1.45 system-ui, sans-serif;
+        margin: 0;
+        padding: 12px 14px;
+        width: 300px;
+        color: #e7e9ea;
+        background: #15202b;
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0 0 8px;
+        font-weight: 650;
+      }
+      p {
+        margin: 0 0 10px;
+        color: #8b98a5;
+        font-size: 12px;
+      }
+      label {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        cursor: pointer;
+        margin: 10px 0;
+      }
+      code {
+        font-size: 11px;
+        color: #1d9bf0;
+      }
+      .ok {
+        color: #00ba7c;
+        font-size: 12px;
+      }
+      .warn {
+        color: #ffad1f;
+        font-size: 12px;
+      }
+      ol {
+        margin: 0 0 10px;
+        padding-left: 18px;
+        color: #8b98a5;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>OpenMontage → X <span style="opacity: 0.6; font-weight: 500">v1.1</span></h1>
+    <p>在 Studio 点「分享视频到 X」时，扩展会打开 x.com 发帖页并挂上成片（不用 Post API）。</p>
+    <label>
+      <input type="checkbox" id="autoPost" checked />
+      <span>自动点击 Post（关闭则只填文案+视频）</span>
+    </label>
+    <p class="ok" id="status">扩展已启用</p>
+    <p class="warn">改完代码后必须：扩展页点「重新加载」，再刷新 Studio 页面。</p>
+    <ol>
+      <li>打开 <code>chrome://extensions</code> → 重载本扩展</li>
+      <li>确认已登录 <code>x.com</code></li>
+      <li>刷新 OpenMontage Studio 后再点分享</li>
+    </ol>
+    <script src="popup.js"></script>
+  </body>
+</html>

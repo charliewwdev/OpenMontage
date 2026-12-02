@@ -268,6 +268,46 @@ class PollinationsImageBackend:
             raise RuntimeError(str(exc)) from exc
 
 
+class FalImageBackend:
+    """fal.ai Seedream 5.0 Pro (paid, pay-as-you-go). Reference still -> /edit."""
+
+    id = "fal"
+
+    def configured(self) -> bool:
+        try:
+            from .fal import configured as fal_ok
+
+            return bool(fal_ok())
+        except Exception:
+            return False
+
+    def unavailable_message(self) -> str:
+        return "顶部已选择 fal 出图，但没有 FAL_KEY。到 fal.ai/dashboard/keys 创建 Key（按量付费）后填到密钥设置。"
+
+    def generate(
+        self,
+        *,
+        prompt: str,
+        ratio: str,
+        out_path: Path,
+        reference_path: Path | None = None,
+        negative_prompt: str | None = None,
+        denoise: float | None = None,
+    ) -> Path:
+        del negative_prompt, denoise
+        from .fal import FalError, generate_image as fal_generate
+
+        try:
+            return fal_generate(
+                prompt=prompt,
+                ratio=ratio,
+                out_path=out_path,
+                reference_path=reference_path,
+            )
+        except FalError as exc:
+            raise RuntimeError(str(exc)) from exc
+
+
 def _free_first_enabled() -> bool:
     return (_secret("STUDIO_FREE_FIRST") or "1").lower() not in {"0", "false", "off", "no"}
 
@@ -291,6 +331,7 @@ IMAGE_BACKENDS.register(CloudflareImageBackend.id, CloudflareImageBackend(), pri
 IMAGE_BACKENDS.register(PollinationsImageBackend.id, PollinationsImageBackend(), priority=33)
 IMAGE_BACKENDS.register(HfImageBackend.id, HfImageBackend(), priority=30)
 IMAGE_BACKENDS.register(SeedreamImageBackend.id, SeedreamImageBackend(), priority=20)
+IMAGE_BACKENDS.register(FalImageBackend.id, FalImageBackend(), priority=15)
 IMAGE_BACKENDS.register(ComfyImageBackend.id, ComfyImageBackend(), priority=10)
 
 

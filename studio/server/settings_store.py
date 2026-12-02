@@ -17,7 +17,7 @@ SECRET_KEYS = all_secret_envs()
 
 MASKABLE = frozenset(
     env for item in LLM_PROVIDERS for env in (item.get("keyEnv"),) if env
-) | frozenset({"VOLCENGINE_API_KEY", "ARK_API_KEY"})
+) | frozenset({"VOLCENGINE_API_KEY", "ARK_API_KEY", "FAL_KEY", "FAL_AI_API_KEY"})
 
 _projects_root: Path | None = None
 _cache: dict[str, str] | None = None
@@ -492,6 +492,7 @@ def _studio_image_models(
                     "group": "Seedream",
                 }
             )
+    out.extend(_fal_models("image"))
     comfy = comfy if comfy is not None else _comfyui_public()
     if comfy.get("configured"):
         checkpoints = list(comfy.get("checkpoints") or [])
@@ -519,6 +520,48 @@ def _studio_image_models(
                 }
             )
     return out
+
+
+def _fal_key() -> str:
+    return get_secret("FAL_KEY") or get_secret("FAL_AI_API_KEY")
+
+
+def _fal_models(kind: str) -> list[dict[str, Any]]:
+    """fal.ai catalog for the model bar (paid; only listed when FAL_KEY is set)."""
+    if not _fal_key():
+        return []
+    try:
+        from providers.fal import IMAGE_MODELS, VIDEO_MODELS
+    except Exception:
+        return []
+    catalog = IMAGE_MODELS if kind == "image" else VIDEO_MODELS
+    return [
+        {
+            "id": f"fal:{mid}",
+            "backend": "fal",
+            "model": mid,
+            "label": str(spec.get("label") or mid),
+            "group": "fal.ai（按量付费）",
+        }
+        for mid, spec in catalog.items()
+    ]
+
+
+def _fal_public() -> dict[str, Any]:
+    key = _fal_key()
+    try:
+        from providers.fal import image_model_id, video_model_id
+
+        image_model, video_model = image_model_id(), video_model_id()
+    except Exception:
+        image_model, video_model = "", ""
+    return {
+        "configured": bool(key),
+        "masked": mask_secret(key),
+        "imageModel": image_model,
+        "videoModel": video_model,
+        "paid": True,
+    }
 
 
 def _studio_video_models(
@@ -562,6 +605,7 @@ def _studio_video_models(
                     "group": "Seedance",
                 }
             )
+    out.extend(_fal_models("video"))
     comfy = comfy if comfy is not None else _comfyui_public()
     if comfy.get("configured"):
         video_models = list(comfy.get("videoModels") or [])
@@ -750,6 +794,7 @@ def public_status() -> dict[str, Any]:
             "model": get_secret("POLLINATIONS_IMAGE_MODEL") or "flux",
         },
         "comfyui": comfy,
+        "fal": _fal_public(),
         "imageBackend": _image_backend_id(volc_key),
         "videoBackend": _video_backend_id(volc_key),
         "imageBackendPref": (get_secret("STUDIO_IMAGE_BACKEND") or "auto").lower() or "auto",
@@ -778,6 +823,7 @@ def public_status() -> dict[str, Any]:
             ),
             *(["hf"] if (get_secret("HF_TOKEN") or get_secret("HUGGINGFACE_HUB_TOKEN")) else []),
             *(["seedream"] if volc_key else []),
+            *(["fal"] if _fal_key() else []),
             *(
                 ["comfyui"]
                 if (get_secret("COMFYUI_SERVER_URL") or get_secret("COMFYUI_IMAGE_SERVER_URL"))
@@ -791,6 +837,7 @@ def public_status() -> dict[str, Any]:
                 else []
             ),
             *(["seedance"] if volc_key else []),
+            *(["fal"] if _fal_key() else []),
         ],
         "seedreamModel": seedream,
         "seedanceModel": seedance,
@@ -801,6 +848,7 @@ def public_status() -> dict[str, Any]:
         "ready": llm_ready
         and (
             bool(volc_key)
+            or bool(_fal_key())
             or bool(get_secret("NVIDIA_API_KEY") or get_secret("NVIDIA_NIM_API_KEY"))
             or bool(get_secret("HF_TOKEN") or get_secret("HUGGINGFACE_HUB_TOKEN"))
             or bool(get_secret("CF_API_TOKEN") and get_secret("CF_ACCOUNT_ID"))

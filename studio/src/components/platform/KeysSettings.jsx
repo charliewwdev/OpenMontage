@@ -312,13 +312,15 @@ function ProvidersTab({ status, catalog, onUpdated, testing, onTest }) {
   const nvidiaConfigured = Boolean(status?.nvidia?.configured);
   const hfConfigured = Boolean(status?.hf?.configured);
   const cfImageConfigured = Boolean(status?.cloudflareImage?.configured);
+  const falConfigured = Boolean(status?.fal?.configured);
   const hasConfigured =
     configuredProviders.length > 0 ||
     volcConfigured ||
     comfyConfigured ||
     nvidiaConfigured ||
     hfConfigured ||
-    cfImageConfigured;
+    cfImageConfigured ||
+    falConfigured;
 
   const renderLlmCard = (p) => {
     const inFreePool = Boolean(p.freeTier && p.configured && freePoolOn);
@@ -429,6 +431,35 @@ function ProvidersTab({ status, catalog, onUpdated, testing, onTest }) {
       </article>
     );
   };
+
+  const falSection = (
+    <section className="provider-card !items-stretch !flex-col gap-3 sm:!flex-row sm:!items-center">
+      <div className="provider-card-icon">fal</div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-[15px] font-semibold">{tr("ui_keys_settings_fal_media", undefined, "fal.ai images & video")}</h3>
+          <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-300">{tr("ui_keys_settings_fal_paid_badge", undefined, "Paid · pay-as-you-go")}</span>
+          {falConfigured ? (
+            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300">{tr("ui_keys_settings_configured")}</span>
+          ) : (
+            <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[11px] text-[var(--muted)]">{tr("ui_keys_settings_not_configured")}</span>
+          )}
+          {status?.imageBackend === "fal" ? (
+            <span className="provider-badge-active">{tr("ui_keys_settings_used_for_images")}</span>
+          ) : null}
+        </div>
+        <p className="mt-1 text-[11px] leading-4 text-white/40">
+          {tr("ui_keys_settings_fal_hint", undefined, "One FAL_KEY for Seedream 5.0 Pro stills plus Seedance 2.0 / Kling 3.0 clips (billed by fal). Create a key:")}{" "}
+          <a className="text-[#a5b4fc] hover:underline" href="https://fal.ai/dashboard/keys" target="_blank" rel="noreferrer">
+            fal.ai/dashboard/keys
+          </a>
+        </p>
+        <div className="mt-3">
+          <FalKeyCard status={status} onUpdated={onUpdated} />
+        </div>
+      </div>
+    </section>
+  );
 
   const nvidiaSection = (
     <section className="provider-card !items-stretch !flex-col gap-3 sm:!flex-row sm:!items-center">
@@ -620,13 +651,14 @@ function ProvidersTab({ status, catalog, onUpdated, testing, onTest }) {
           {configuredProviders.length ? (
             <div className="space-y-2.5">{configuredProviders.map(renderLlmCard)}</div>
           ) : null}
-          {volcConfigured || comfyConfigured || nvidiaConfigured || hfConfigured || cfImageConfigured ? (
+          {volcConfigured || comfyConfigured || nvidiaConfigured || hfConfigured || cfImageConfigured || falConfigured ? (
             <div className="space-y-2.5">
               <SectionLabel>{tr("ui_keys_settings_media_images_video")}</SectionLabel>
               {nvidiaConfigured ? nvidiaSection : null}
               {cfImageConfigured ? cfImageSection : null}
               {hfConfigured ? hfSection : null}
               {volcConfigured ? volcSection : null}
+              {falConfigured ? falSection : null}
               {comfyConfigured ? comfySection : null}
             </div>
           ) : null}
@@ -640,13 +672,14 @@ function ProvidersTab({ status, catalog, onUpdated, testing, onTest }) {
         </div>
       ) : null}
 
-      {!volcConfigured || !comfyConfigured || !nvidiaConfigured || !hfConfigured || !cfImageConfigured ? (
+      {!volcConfigured || !comfyConfigured || !nvidiaConfigured || !hfConfigured || !cfImageConfigured || !falConfigured ? (
         <div className="space-y-2.5">
           <SectionLabel>{tr("ui_keys_settings_media_not_configured")}</SectionLabel>
           {!nvidiaConfigured ? nvidiaSection : null}
           {!cfImageConfigured ? cfImageSection : null}
           {!hfConfigured ? hfSection : null}
           {!volcConfigured ? volcSection : null}
+          {!falConfigured ? falSection : null}
           {!comfyConfigured ? comfySection : null}
         </div>
       ) : null}
@@ -702,6 +735,51 @@ function NvidiaKeyCard({ status, onUpdated }) {
         placeholder={configured ? tr("ui_keys_settings_configured_paste_a_new_key_to", {
           0: status?.nvidia?.masked || ""
         }) : tr("ui_keys_settings_paste_nvapi_key")}
+        value={key}
+        onChange={(e) => setKey(e.target.value)}
+      />
+      <button type="button" className="btn-secondary !min-h-[38px] !px-3 text-xs" disabled={saving || !key.trim()} onClick={() => void save()}>
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{tr("ui_keys_settings_save")}</button>
+    </div>
+  );
+}
+
+function FalKeyCard({ status, onUpdated }) {
+  useLocale();
+  const [key, setKey] = useState("");
+  const [saving, setSaving] = useState(false);
+  const configured = status?.fal?.configured;
+  const save = async () => {
+    if (!key.trim()) {
+      toast.error(tr("ui_keys_settings_please_enter_fal_key", undefined, "Enter a FAL_KEY"));
+      return;
+    }
+    setSaving(true);
+    try {
+      const data = await api("/api/settings/keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // Save the key only; pick fal explicitly in the header model bar (it is a paid backend).
+        body: JSON.stringify({ FAL_KEY: key.trim() }),
+      });
+      setKey("");
+      onUpdated?.(data);
+      toast.success(tr("ui_keys_settings_fal_key_saved", undefined, "fal key saved — pick a fal model in the header to use it"));
+    } catch (e) {
+      toast.error(String(e.message || e));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <input
+        className="field sm:flex-1"
+        type="password"
+        autoComplete="off"
+        placeholder={configured ? tr("ui_keys_settings_configured_paste_a_new_key_to", {
+          0: status?.fal?.masked || ""
+        }) : "FAL_KEY"}
         value={key}
         onChange={(e) => setKey(e.target.value)}
       />

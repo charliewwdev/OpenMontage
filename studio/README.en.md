@@ -34,6 +34,21 @@ cd studio && npm ci && npm run build
 HOST=0.0.0.0 PORT=8787 PROJECTS_ROOT=../projects python3 server/app.py
 ```
 
+## fal.ai images & video (optional, paid)
+
+Paste a `FAL_KEY` ([fal.ai/dashboard/keys](https://fal.ai/dashboard/keys)) in **Keys settings** (stored per user like the other keys), or set `FAL_KEY` in the environment, then pick a fal model in the header model bar:
+
+| Use | Model | fal endpoint |
+| --- | --- | --- |
+| Stills | Seedream 5.0 Pro | `bytedance/seedream/v5/pro/text-to-image`; `/edit` when a reference still is attached |
+| Clips | Seedance 2.0 | `bytedance/seedance-2.0/{text,image,reference}-to-video` |
+| Clips | Kling 3.0 Standard | `fal-ai/kling-video/v3/standard/{text,image}-to-video` |
+
+- fal is a paid, pay-as-you-go API billed by fal (Seedream / Seedance through Volcengine Ark are paid APIs too). In `auto`, fal is tried after the other configured backends; to pin it, switch in the header (or set `STUDIO_IMAGE_BACKEND=fal` / `STUDIO_VIDEO_BACKEND=fal`).
+- Shot-level re-render works like the other backends: each retake appends a new version. Character/scene reference stills go to Seedance reference-to-video (up to 9); Kling uses the first one as its start frame; portrait first/last frames use image-to-video.
+- Paid jobs are submitted once. The job handle is stored on the shot, so a restart resumes polling instead of submitting (and paying) again.
+- Optional: `FAL_IMAGE_MODEL=seedream-v5-pro`, `FAL_VIDEO_MODEL=seedance-2.0 | kling-v3-standard`.
+
 ## Deploy (Docker one-shot)
 
 Full standalone guide (Demo auth + bundled MinIO): [`docs/SELF_HOSTING.md`](../docs/SELF_HOSTING.md).  

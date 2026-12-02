@@ -386,6 +386,11 @@ def all_secret_envs() -> tuple[str, ...]:
             "AGENT_PLAN_TIER",
             "SEEDREAM_MODEL",
             "SEEDANCE_MODEL",
+            # fal.ai (paid): Seedream stills + Seedance / Kling clips with one key
+            "FAL_KEY",
+            "FAL_AI_API_KEY",
+            "FAL_IMAGE_MODEL",
+            "FAL_VIDEO_MODEL",
             "COMFYUI_SERVER_URL",
             "COMFYUI_IMAGE_SERVER_URL",
             "COMFYUI_VIDEO_SERVER_URL",
@@ -429,8 +434,8 @@ def all_secret_envs() -> tuple[str, ...]:
             "MISTRAL_API_KEY",
             "MISTRAL_BASE_URL",
             "MISTRAL_MODEL",
-            "STUDIO_IMAGE_BACKEND",  # auto | nvidia | cloudflare | pollinations | hf | seedream | comfyui
-            "STUDIO_VIDEO_BACKEND",  # auto | comfyui | seedance
+            "STUDIO_IMAGE_BACKEND",  # auto | nvidia | cloudflare | pollinations | hf | seedream | fal | comfyui
+            "STUDIO_VIDEO_BACKEND",  # auto | comfyui | seedance | fal
             "STUDIO_FREE_FIRST",  # 1 (default) | 0 — dead Comfy pin falls through to next free/paid
             "STUDIO_TTS_BACKEND",  # auto | edge | openai | indextts
             "STUDIO_TTS_MODEL",

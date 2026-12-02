@@ -1534,6 +1534,11 @@
   "ui_keys_settings_cf_images_hint": "FLUX.1 schnell · ~10k Neurons/day. Needs Account ID + API Token (Workers AI).",
   "ui_keys_settings_please_enter_hf_token": "Enter an HF_TOKEN",
   "ui_keys_settings_hf_token_saved": "Hugging Face token saved (image backend stays auto / free-first)",
+  "ui_keys_settings_fal_media": "fal.ai images & video",
+  "ui_keys_settings_fal_paid_badge": "Paid · pay-as-you-go",
+  "ui_keys_settings_fal_hint": "One FAL_KEY for Seedream 5.0 Pro stills plus Seedance 2.0 / Kling 3.0 clips (billed by fal). Create a key:",
+  "ui_keys_settings_please_enter_fal_key": "Enter a FAL_KEY",
+  "ui_keys_settings_fal_key_saved": "fal key saved — pick a fal model in the header to use it",
   "ui_keys_settings_please_enter_cf_creds": "Enter CF_ACCOUNT_ID and CF_API_TOKEN",
   "ui_keys_settings_cf_creds_saved": "Cloudflare Workers AI saved (image backend stays auto / free-first)",
   "ui_keys_settings_cf_account_configured": "Account {0} configured — paste a new Account ID to replace"

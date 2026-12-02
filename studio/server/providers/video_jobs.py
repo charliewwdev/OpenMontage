@@ -16,6 +16,7 @@ def ensure_registered() -> None:
 
     register_video_job("comfyui", run_comfy_shot)
     register_video_job("seedance", run_seedance_shot)
+    register_video_job("fal", run_fal_shot)
     _READY = True
 
 
@@ -262,3 +263,112 @@ def run_seedance_shot(
         sh["updatedAt"] = _now()
         _propagate_segment_video(st, sh)
         store.save(st)
+
+
+def run_fal_shot(
+    *,
+    store: Any,
+    project_id: str,
+    shot_id: str,
+    model: str,
+    resolution: str,
+    base_prompt: str = "",
+    duration: int = 5,
+    poll_timeout: float = 20 * 60,
+    poll_interval: float = 5,
+    **_: Any,
+) -> None:
+    """Poll the fal job stored on the shot (submitted by FalVideoBackend.submit), then save the take."""
+    from drama_service import _judge_video_file, _now, _propagate_segment_video, new_id
+    from providers.fal import FalError, download_video, video_url, wait
+
+    def _load() -> tuple[Any, Any]:
+        st = store.load(project_id)
+        sh = next((x for x in (st.get("shots") or []) if x["id"] == shot_id), None) if st else None
+        return st, sh
+
+    def _fail(message: str) -> None:
+        st, sh = _load()
+        if sh:
+            sh["status"] = "failed"
+            sh["error"] = message
+            sh["updatedAt"] = _now()
+            sh.pop("_falJob", None)
+            _propagate_segment_video(st, sh)
+            store.save(st)
+
+    _st0, sh0 = _load()
+    job = dict((sh0 or {}).get("_falJob") or {})
+    if not job.get("status_url") or not job.get("response_url"):
+        _fail("missing fal job handle")
+        return
+    request_id = job.get("request_id")
+
+    def _cancelled() -> bool:
+        _st, sh = _load()
+        return not sh or sh.get("status") != "generating" or sh.get("providerTaskId") != request_id
+
+    try:
+        output = wait(job, timeout=poll_timeout, interval=poll_interval, should_stop=_cancelled)
+        vid_id = new_id("vid_")
+        rel = f"media/videos/{vid_id}.mp4"
+        dest = store._dir(project_id) / rel
+        download_video(video_url(output), dest)
+        if dest.is_file():
+            store.persist_media(project_id, rel)
+    except FalError as exc:
+        if str(exc) == "任务已取消":
+            return
+        _fail(str(exc))
+        return
+    except Exception as exc:
+        _fail(f"fal 出片失败：{exc}")
+        return
+
+    st, sh = _load()
+    if not sh:
+        return
+    prompt_used = (sh.get("_segmentPromptOverride") or sh.get("prompt") or base_prompt or "").strip()
+    ents_alive = [e for e in (st.get("entities") or []) if not e.get("deletedAt")]
+    by_id = {e["id"]: e for e in ents_alive}
+    ref_ents = [by_id[eid] for eid in (sh.get("referenceEntityIds") or []) if eid in by_id]
+    qa = _judge_video_file(dest, prompt=prompt_used, entities=ref_ents)
+    version = {
+        "id": vid_id,
+        "shotId": shot_id,
+        "path": rel if dest.is_file() else None,
+        "providerTaskId": request_id,
+        "model": job.get("model") or model,
+        "backend": "fal",
+        "duration": float(job.get("duration") or sh.get("duration") or duration or 5),
+        "resolution": job.get("resolution") or resolution,
+        "prompt": prompt_used,
+        "qa": qa,
+        "qaPass": bool(qa.get("qaPass")),
+        "rating": None,
+        "note": "",
+        "createdAt": _now(),
+    }
+    sh.setdefault("videos", []).append(version)
+    sh["selectedVideoId"] = vid_id
+    sh["staleReason"] = None
+    sh["providerTaskId"] = request_id
+    sh["updatedAt"] = _now()
+    sh.pop("_falJob", None)
+    sh.pop("_segmentPromptOverride", None)
+    sh.pop("_segmentDurationOverride", None)
+    if version["qaPass"]:
+        sh["status"] = "success"
+        sh["error"] = None
+    else:
+        sh["status"] = "failed"
+        sh["error"] = f"质检未达标: {qa.get('reason') or 'mismatch'}"
+    _propagate_segment_video(st, sh)
+    store.save(st)
+    if version.get("qaPass") and version.get("path"):
+        try:
+            from cover_service import maybe_set_cover_from_shot_video
+
+            maybe_set_cover_from_shot_video(store, project_id, version.get("path"))
+        except Exception:
+            pass

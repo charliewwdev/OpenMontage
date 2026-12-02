@@ -137,6 +137,54 @@ class SeedanceVideoBackend:
         enqueue("shot_video", payload)
 
 
+class FalVideoBackend:
+    """fal.ai Seedance 2.0 / Kling 3.0 (paid). Submits once, the worker polls the queue."""
+
+    id = "fal"
+
+    def configured(self) -> bool:
+        try:
+            from .fal import configured as fal_ok
+
+            return bool(fal_ok())
+        except Exception:
+            return False
+
+    def unavailable_message(self) -> str:
+        return "顶部已选择 fal 出片，但没有 FAL_KEY。到 fal.ai/dashboard/keys 创建 Key（按量付费），或主动切换到其它后端。"
+
+    def resolve_model(self, requested: str) -> str:
+        from .fal import video_model_id
+
+        req = (requested or "").strip()
+        return video_model_id(req if req.lower().startswith("fal:") else "")
+
+    def submit(self, **kwargs: Any) -> None:
+        from job_queue import enqueue
+        from .fal import submit_video
+
+        store = kwargs["store"]
+        shot = kwargs["shot"]
+        state = kwargs["state"]
+        payload = kwargs["payload"]
+        job = submit_video(
+            model=kwargs["model"],
+            prompt=payload.get("basePrompt") or "",
+            ratio=kwargs["ratio"],
+            resolution=kwargs["resolution"],
+            duration=kwargs["duration"],
+            content=kwargs.get("content"),
+        )
+        # Persist the handle before enqueueing: a restart resumes polling, never re-submits.
+        shot["providerTaskId"] = job["request_id"]
+        shot["_falJob"] = job
+        from drama_service import _now
+
+        shot["updatedAt"] = _now()
+        store.save(state)
+        enqueue("shot_video", payload)
+
+
 def _free_first_enabled() -> bool:
     return (_secret("STUDIO_FREE_FIRST") or "1").lower() not in {"0", "false", "off", "no"}
 
@@ -157,6 +205,7 @@ def _video_usable(backend: VideoBackend) -> bool:
 # Reachable self-hosted / Colab Comfy (free GPU) before paid Seedance when auto.
 VIDEO_BACKENDS.register(ComfyVideoBackend.id, ComfyVideoBackend(), priority=20)
 VIDEO_BACKENDS.register(SeedanceVideoBackend.id, SeedanceVideoBackend(), priority=10)
+VIDEO_BACKENDS.register(FalVideoBackend.id, FalVideoBackend(), priority=5)
 
 
 def resolve_video_backend() -> tuple[str, VideoBackend | None]:

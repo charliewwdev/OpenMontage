@@ -1,4 +1,10 @@
-"""GitHub Star gate — require starring the repo before using hosted Studio generation."""
+"""Legacy GitHub Star gate helpers.
+
+The "star before you can generate" gate is retired: ``required()`` always returns
+False and ``assert_github_star_or_raise()`` now applies the per-visitor daily
+generation quota from ``visitor_quota`` instead. The function name is kept so the
+existing call sites do not change.
+"""
 
 from __future__ import annotations
 
@@ -23,8 +29,8 @@ class GitHubStarError(RuntimeError):
 
 
 def required() -> bool:
-    raw = (os.environ.get("STUDIO_REQUIRE_GITHUB_STAR") or "0").strip().lower()
-    return raw not in {"0", "false", "off", "no", ""}
+    # Star gate retired; STUDIO_REQUIRE_GITHUB_STAR now only switches on visitor_quota.
+    return False
 
 
 def star_repo() -> str:
@@ -221,19 +227,29 @@ def verify_and_bind(login: str) -> dict[str, Any]:
     return status_for_current_user()
 
 
-def assert_github_star_or_raise() -> None:
-    """Raise GitHubStarError when the hosted star gate blocks the caller."""
-    if not required():
-        return
-    from auth_context import current_user_id
+def _caller_kind(depth: int = 2) -> str:
+    import sys
 
-    if not current_user_id():
-        raise GitHubStarError("请先登录，并 Star GitHub 仓库后再使用", code="login_required")
-    if not is_verified():
-        raise GitHubStarError(
-            "请先在 GitHub 为 OpenMontage 点 Star 并完成验证后，才能生成内容。",
-            code="star_required",
-        )
+    try:
+        mod = str(sys._getframe(depth).f_globals.get("__name__") or "")
+    except Exception:
+        return ""
+    if mod.endswith("image_factory"):
+        return "image"
+    if mod.endswith("video_factory"):
+        return "video"
+    return ""
+
+
+def assert_github_star_or_raise(kind: str | None = None) -> None:
+    """Hosted generation check (name kept for existing call sites).
+
+    No star is required any more. Image and video calls count toward the
+    per-visitor daily quota; text and TTS calls pass through.
+    """
+    import visitor_quota
+
+    visitor_quota.consume(kind or _caller_kind())
 
 
 def attach_star_status(status: dict[str, Any]) -> dict[str, Any]:

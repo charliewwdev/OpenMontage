@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "openmontage",
+  "displayName": "OpenMontage",
+  "version": "0.1.0",
+  "description": "Make AI short dramas and videos with OpenMontage: drive your self-hosted Drama Studio API or the repo's agent pipelines from Antigravity.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Check my OpenMontage Studio at http://127.0.0.1:8787 and tell me which image and video backends are ready",
+    "Turn this one-line idea into a 1-episode vertical short drama in my OpenMontage Studio: a delivery rider finds a lost ring",
+    "In this OpenMontage clone, pick the right pipeline for a 60-second explainer and walk me through preflight"
+  ],
+  "author": {
+    "name": "charliewwdev",
+    "url": "https://github.com/charliewwdev"
+  },
+  "homepage": "https://github.com/charliewwdev/OpenMontage/tree/main/integrations/antigravity",
+  "repository": "https://github.com/charliewwdev/OpenMontage",
+  "license": "AGPL-3.0",
+  "keywords": ["video", "short-drama", "ai-video", "seedance", "seedream", "fal", "comfyui", "storyboard"]
+}

@@ -221,6 +221,7 @@ Python · FastAPI · React · PostgreSQL · Redis · MinIO / S3 · Seedream · S
 
 OpenMontage Drama Studio is an independent product by [@charliewwdev](https://github.com/charliewwdev).
 
+Friend link: [LINUX DO](https://linux.do)
 ## License
 
 Licensed under the **GNU AGPL-3.0**; see [`LICENSE`](LICENSE).

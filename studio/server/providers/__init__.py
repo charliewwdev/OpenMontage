@@ -1,4 +1,4 @@
-"""Model providers for Drama Studio (LLM / Seedream / Seedance)."""
+"""Model providers for Drama Studio (LLM / Seedream / Seedance / fal)."""
 
 from __future__ import annotations
 
@@ -46,6 +46,11 @@ def seedream_configured() -> bool:
     return bool(volc_key())
 
 
+def fal_configured() -> bool:
+    """fal.ai (FAL_KEY) — paid Seedream stills + Seedance / Kling clips."""
+    return bool(_secret("FAL_KEY") or _secret("FAL_AI_API_KEY"))
+
+
 def image_configured() -> bool:
     """True when an image backend URL/key is configured.
 
@@ -55,7 +60,7 @@ def image_configured() -> bool:
     """
     if comfyui_configured():
         return True
-    return seedream_configured()
+    return seedream_configured() or fal_configured()
 
 
 def _ark_plan_base() -> bool:
@@ -83,8 +88,8 @@ def seedance_configured() -> bool:
 
 
 def video_configured() -> bool:
-    """True when any video backend is ready (ComfyUI GPU or Seedance)."""
-    return comfyui_configured() or seedance_configured()
+    """True when any video backend is ready (ComfyUI GPU, Seedance or fal)."""
+    return comfyui_configured() or seedance_configured() or fal_configured()
 
 
 def provider_status() -> dict:
@@ -121,6 +126,7 @@ def provider_status() -> dict:
         "seedance": video_configured(),  # legacy: any video ready (ComfyUI or Seedance)
         "volcengine": bool(volc_key()),
         "comfyui": comfyui_configured(),
+        "fal": fal_configured(),
         "imageBackend": img_backend,
         "videoBackend": vid_backend,
         "imageReady": image_configured(),

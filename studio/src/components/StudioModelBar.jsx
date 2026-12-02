@@ -41,6 +41,9 @@ function resolveImageValue(keys) {
     const mid = keys?.cloudflareImage?.model || "@cf/black-forest-labs/flux-1-schnell";
     return `cloudflare:${mid}`;
   }
+  if (pref === "fal") {
+    return `fal:${keys?.fal?.imageModel || "seedream-v5-pro"}`;
+  }
   return pref;
 }
 
@@ -57,6 +60,9 @@ function resolveVideoValue(keys) {
       (keys?.comfyui?.videoModels || [])[0] ||
       "MiniMax-Hailuo-02 / H3";
     return `comfyui:${mid}`;
+  }
+  if (pref === "fal") {
+    return `fal:${keys?.fal?.videoModel || "seedance-2.0"}`;
   }
   return pref;
 }
@@ -81,7 +87,7 @@ function labelFor(models, value, fallback) {
 
 /**
  * Compact image/video model switcher for Studio header.
- * Lists concrete models from Keys settings (Seedream / Seedance / ComfyUI).
+ * Lists concrete models from Keys settings (Seedream / Seedance / fal / ComfyUI).
  */
 export function StudioModelBar({ config, onChanged }) {
   const { t } = useLocale();
@@ -232,6 +238,13 @@ export function StudioModelBar({ config, onChanged }) {
       });
       return;
     }
+    if (backend === "fal") {
+      void save({
+        STUDIO_IMAGE_BACKEND: "fal",
+        ...(model ? { FAL_IMAGE_MODEL: model } : {}),
+      });
+      return;
+    }
     if (backend === "comfyui") {
       const videoStillAuto = (keys?.videoBackendPref || "auto") === "auto";
       void save({
@@ -256,6 +269,13 @@ export function StudioModelBar({ config, onChanged }) {
       void save({
         STUDIO_VIDEO_BACKEND: "seedance",
         ...(model ? { SEEDANCE_MODEL: model } : {}),
+      });
+      return;
+    }
+    if (backend === "fal") {
+      void save({
+        STUDIO_VIDEO_BACKEND: "fal",
+        ...(model ? { FAL_VIDEO_MODEL: model } : {}),
       });
       return;
     }

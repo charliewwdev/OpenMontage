@@ -32,6 +32,7 @@ RUN apt-get update \
 # Studio API: FastAPI + schema validation + YAML pipeline manifests
 COPY studio/server/requirements.txt /tmp/studio-requirements.txt
 RUN pip install --no-cache-dir jsonschema pyyaml -r /tmp/studio-requirements.txt \
+  && opentelemetry-bootstrap -a install \
   && rm -f /tmp/studio-requirements.txt
 
 # Core framework slices needed by the API

@@ -18,14 +18,19 @@ sed "s/listen 8787;/listen ${PORT};/" /etc/nginx/conf.d/studio.conf.template \
 rm -f /etc/nginx/sites-enabled/default /etc/nginx/conf.d/default.conf 2>/dev/null || true
 cp "$CONF_TMP" /etc/nginx/conf.d/default.conf
 
-run_api() {
-  cd /app
-  export PYTHONPATH="/app/studio/server:/app"
-  exec uvicorn app:app \
-    --host 127.0.0.1 \
-    --port "${APP_PORT}" \
-    --app-dir /app/studio/server \
-    --workers "${WORKERS}"
+# SigNoz: wrap uvicorn with OTEL auto-instrumentation when endpoint is configured.
+OTEL_WRAP=""
+if [ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ] && command -v opentelemetry-instrument >/dev/null 2>&1; then
+  OTEL_WRAP="opentelemetry-instrument"
+  echo "[studio] OpenTelemetry enabled -> ${OTEL_EXPORTER_OTLP_ENDPOINT}" >&2
+fi
+
+run_uvicorn() {
+  if [ -n "$OTEL_WRAP" ]; then
+    $OTEL_WRAP uvicorn "$@"
+  else
+    uvicorn "$@"
+  fi
 }
 
 # Optional media worker (Redis). Falls back silently when Redis unset.
@@ -41,9 +46,10 @@ if [ -n "${STUDIO_REDIS_URL:-${REDIS_URL:-}}" ]; then
 fi
 
 if id studio >/dev/null 2>&1; then
-  su -s /bin/sh studio -c "cd /app && PYTHONPATH=/app/studio/server:/app UVICORN_WORKERS=${WORKERS} uvicorn app:app --host 127.0.0.1 --port ${APP_PORT} --app-dir /app/studio/server --workers ${WORKERS}" &
+  # Export OTEL_* into the studio user environment; wrap when enabled.
+  su -s /bin/sh studio -c "cd /app && export PYTHONPATH=/app/studio/server:/app UVICORN_WORKERS=${WORKERS}; if [ -n \"${OTEL_EXPORTER_OTLP_ENDPOINT:-}\" ] && command -v opentelemetry-instrument >/dev/null 2>&1; then exec opentelemetry-instrument uvicorn app:app --host 127.0.0.1 --port ${APP_PORT} --app-dir /app/studio/server --workers ${WORKERS}; else exec uvicorn app:app --host 127.0.0.1 --port ${APP_PORT} --app-dir /app/studio/server --workers ${WORKERS}; fi" &
 else
-  UVICORN_WORKERS="${WORKERS}" uvicorn app:app --host 127.0.0.1 --port "$APP_PORT" --app-dir /app/studio/server --workers "$WORKERS" &
+  UVICORN_WORKERS="${WORKERS}" run_uvicorn app:app --host 127.0.0.1 --port "$APP_PORT" --app-dir /app/studio/server --workers "$WORKERS" &
 fi
 APP_PID=$!
 echo "[studio] uvicorn workers=${WORKERS} pid=${APP_PID}" >&2

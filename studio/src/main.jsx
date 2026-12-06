@@ -24,6 +24,8 @@ if (sentryDsn) {
     release: import.meta.env.VITE_SENTRY_RELEASE || undefined,
     integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: 1,
+    // GlitchTip expects classic transaction envelopes (SDK 11 defaults to span streaming)
+    traceLifecycle: "static",
     enableLogs: true,
     autoSessionTracking: false,
   });

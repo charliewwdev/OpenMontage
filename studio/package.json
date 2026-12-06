@@ -8,17 +8,16 @@
     "build": "vite build",
     "preview": "vite preview",
     "server": "python3 server/app.py",
-    "start": "python3 server/app.py",
-    "check:i18n": "node scripts/check-cjk.mjs"
+    "start": "python3 server/app.py"
   },
   "dependencies": {
+    "@sentry/react": "^11.23.0",
     "@xyflow/react": "^12.3.6",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@babel/parser": "^7.29.12",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.3.3",

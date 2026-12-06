@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import * as Sentry from "@sentry/react";
 import App from "./App.jsx";
 import { installClientGuard } from "./lib/clientGuard";
 import "./styles.css";
@@ -13,8 +14,22 @@ try {
 
 installClientGuard();
 
+const sentryDsn =
+  (import.meta.env.VITE_SENTRY_DSN || "").trim() ||
+  "https://985af6a3fac74289a3ab5dbf7949c2eb@errors.dtok.io/16";
+if (sentryDsn) {
+  Sentry.init({
+    dsn: sentryDsn,
+    environment: import.meta.env.MODE || "production",
+    integrations: [Sentry.browserTracingIntegration()],
+    tracesSampleRate: 0.1,
+  });
+}
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <App />
+    <Sentry.ErrorBoundary fallback={<p style={{ padding: 24 }}>Something went wrong.</p>}>
+      <App />
+    </Sentry.ErrorBoundary>
   </StrictMode>,
 );

@@ -21,8 +21,16 @@ if (sentryDsn) {
   Sentry.init({
     dsn: sentryDsn,
     environment: import.meta.env.MODE || "production",
+<<<<<<< Updated upstream
     integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: 0.1,
+=======
+    release: import.meta.env.VITE_SENTRY_RELEASE || undefined,
+    integrations: [Sentry.browserTracingIntegration()],
+    tracesSampleRate: 0.1,
+    enableLogs: true,
+    autoSessionTracking: false,
+>>>>>>> Stashed changes
   });
 }
 

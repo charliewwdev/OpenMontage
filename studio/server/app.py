@@ -256,6 +256,35 @@ app.add_middleware(
 )
 
 
+def _start_glitchtip_heartbeat() -> None:
+    """POST GlitchTip Heartbeat monitor URL on an interval (SENTRY_HEARTBEAT_URL)."""
+    url = (os.environ.get("SENTRY_HEARTBEAT_URL") or "").strip()
+    if not url:
+        return
+    try:
+        interval = max(15, int((os.environ.get("SENTRY_HEARTBEAT_INTERVAL_SEC") or "50").strip()))
+    except ValueError:
+        interval = 50
+
+    def _loop() -> None:
+        import urllib.request
+
+        while True:
+            try:
+                req = urllib.request.Request(url, data=b"", method="POST")
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    resp.read()
+            except Exception as exc:  # noqa: BLE001 — monitor must not crash the app
+                print(f"[glitchtip] heartbeat failed: {exc}", flush=True)
+            time.sleep(interval)
+
+    threading.Thread(target=_loop, name="glitchtip-heartbeat", daemon=True).start()
+    print(f"[glitchtip] heartbeat enabled interval={interval}s", flush=True)
+
+
+_start_glitchtip_heartbeat()
+
+
 def _bearer_token(request: Request) -> str:
     auth = request.headers.get("authorization") or request.headers.get("Authorization") or ""
     if auth.lower().startswith("bearer "):

@@ -29,6 +29,11 @@ if (sentryDsn) {
     enableLogs: true,
     autoSessionTracking: false,
   });
+  try {
+    Sentry.logger.info("openmontage observability ready", { component: "studio" });
+  } catch {
+    /* logger optional */
+  }
 }
 
 createRoot(document.getElementById("root")).render(

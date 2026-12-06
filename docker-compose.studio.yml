@@ -88,6 +88,12 @@ services:
       STUDIO_DEMO_SECRET: ${STUDIO_DEMO_SECRET:-}
       STUDIO_OPS_TOKEN: ${STUDIO_OPS_TOKEN:-}
       STUDIO_GOOGLE_ENABLED: ${STUDIO_GOOGLE_ENABLED:-false}
+      # GlitchTip / Sentry (Coolify SENTRY_DSN → project /16)
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.15}
+      SENTRY_HEARTBEAT_URL: ${SENTRY_HEARTBEAT_URL:-}
       # Optional generation keys (same names as repo .env.example / dtok-style secrets)
       FAL_KEY: ${FAL_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

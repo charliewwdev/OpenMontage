@@ -23,7 +23,7 @@ if (sentryDsn) {
     environment: import.meta.env.MODE || "production",
     release: import.meta.env.VITE_SENTRY_RELEASE || undefined,
     integrations: [Sentry.browserTracingIntegration()],
-    tracesSampleRate: 0.1,
+    tracesSampleRate: 1,
     enableLogs: true,
     autoSessionTracking: false,
   });

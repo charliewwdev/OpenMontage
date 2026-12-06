@@ -27,6 +27,45 @@ ROOT = Path(os.environ.get("OPENMONTAGE_ROOT", Path(__file__).resolve().parents[
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+
+def _init_glitchtip_logs() -> None:
+    """Collect all Python logging INFO+ into GlitchTip Logs (SENTRY_DSN)."""
+    dsn = (os.environ.get("SENTRY_DSN") or "").strip()
+    if not dsn:
+        return
+    try:
+        import logging
+
+        import sentry_sdk
+        from sentry_sdk.integrations.fastapi import FastApiIntegration
+        from sentry_sdk.integrations.logging import LoggingIntegration
+        from sentry_sdk.integrations.starlette import StarletteIntegration
+    except Exception as exc:  # noqa: BLE001
+        print(f"[glitchtip] sentry-sdk unavailable: {exc}", flush=True)
+        return
+
+    sentry_sdk.init(
+        dsn=dsn,
+        environment=(os.environ.get("SENTRY_ENVIRONMENT") or "production").strip(),
+        release=(os.environ.get("SENTRY_RELEASE") or "").strip() or None,
+        traces_sample_rate=float((os.environ.get("SENTRY_TRACES_SAMPLE_RATE") or "0.15").strip() or "0.15"),
+        enable_logs=True,
+        auto_session_tracking=False,
+        integrations=[
+            LoggingIntegration(
+                level=logging.INFO,  # capture INFO+ as breadcrumbs / Logs
+                event_level=logging.ERROR,  # ERROR+ still create Issues
+            ),
+            StarletteIntegration(),
+            FastApiIntegration(),
+        ],
+    )
+    logging.getLogger("studio").info("openmontage server log collection started")
+    print("[glitchtip] sentry logs enabled", flush=True)
+
+
+_init_glitchtip_logs()
+
 from drama_service import (  # noqa: E402
     EntityQaBlockedError,
     add_shot,

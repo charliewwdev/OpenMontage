@@ -328,6 +328,17 @@ class AuthContextMiddleware(BaseHTTPMiddleware):
 app.add_middleware(AuthContextMiddleware)
 
 
+@app.middleware("http")
+async def visitor_ip_middleware(request: Request, call_next):
+    """Record the client IP for the per-visitor daily quota (visitor_quota.py)."""
+    import visitor_quota
+
+    visitor_quota.set_client_ip(
+        visitor_quota.client_ip_from_headers(request.headers, request.client.host if request.client else "")
+    )
+    return await call_next(request)
+
+
 def _http_error(status: int, message: str | dict[str, Any]) -> HTTPException:
     return HTTPException(status_code=status, detail=message)
 

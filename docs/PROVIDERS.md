@@ -350,6 +350,24 @@ reference-image inputs are normalized to the provider's `images` array.
 3. Click **Create Key**, copy it
 4. Add to `.env`: `FAL_KEY=your-key-here`
 
+#### In the Drama Studio web app
+
+The Studio (`studio/`) has its own fal provider (`studio/server/providers/fal.py`) that reads the
+same `FAL_KEY` (or `FAL_AI_API_KEY`) from the environment or from a user's saved keys in
+**Keys settings**. It registers a `fal` image backend and a `fal` video backend:
+
+| Backend | Model key | fal endpoint(s) |
+|---------|-----------|-----------------|
+| image | `seedream-v5-pro` | `bytedance/seedream/v5/pro/text-to-image`, `bytedance/seedream/v5/pro/edit` (reference still) |
+| video | `seedance-2.0` | `bytedance/seedance-2.0/text-to-video`, `.../image-to-video`, `.../reference-to-video` |
+| video | `kling-v3-standard` | `fal-ai/kling-video/v3/standard/text-to-video`, `.../image-to-video` |
+
+Select it in the header model bar, or set `STUDIO_IMAGE_BACKEND=fal` / `STUDIO_VIDEO_BACKEND=fal`
+(`FAL_IMAGE_MODEL`, `FAL_VIDEO_MODEL` pick the model). In `auto`, fal is tried after the other
+configured backends because it is a paid API. Jobs go through fal's queue API (`queue.fal.run`); the request handle is stored on the
+shot so a restart resumes polling and never re-submits a paid job. Endpoint ids were checked
+against fal's model pages on 2026-12-03.
+
 #### Pricing
 
 No subscription — pure pay-as-you-go, no minimum spend.
